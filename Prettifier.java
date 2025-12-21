@@ -1,5 +1,8 @@
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.StandardCopyOption;
 
 public class Prettifier {
 
@@ -34,7 +37,40 @@ public class Prettifier {
             System.out.println("Airport lookup not found");
             return 1;
         }
-        return 0; //placeholder,
+        
+        final String inputText;
+        try {
+            inputText = readFileToString(inputPath);
+        } catch (IOException e) {
+            System.out.println("Error reading input");
+            return 1;
+        }
+        String outputText = processItinerary(inputText);
+        try {
+            writeStringAtomically(outputPath, outputText);
+        } catch (IOException e) {
+            System.out.println("Error writing output");
+            return 1;
+        }
+        return 0;
+    }
+
+    private static String readFileToString(Path path) throws IOException{
+        return Files.readString(path, StandardCharsets.UTF_8);
+    } 
+
+    private static void writeStringAtomically(Path outputPath, String content) throws IOException{
+        Path parent = outputPath.toAbsolutePath().getParent();
+        if(parent == null){
+            parent = Path.of(".").toAbsolutePath().normalize();
+        }
+        Path tempFile = Files.createTempFile(parent, "prettifier-", ".tmp");
+        Files.writeString(tempFile,content,StandardCharsets.UTF_8); 
+        Files.move(tempFile,outputPath,StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+    } 
+
+    private static String processItinerary(String input){
+        return input;
     }
 
     private static void printUsage(){
