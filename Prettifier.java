@@ -70,7 +70,17 @@ public class Prettifier {
     } 
 
     private static String processItinerary(String input){
-        return input;
+        String normalized = normalizeLineBreaks(input);
+        return normalized;
+    }
+
+    private static String normalizeLineBreaks(String input){
+        if(input==null){
+            return null;
+        }
+        return input.replace('\r', '\n')
+                    .replace('\f', '\n')
+                    .replace('\u000B', '\n'); // \v is not escape in Java, thats why unicode
     }
 
     private static void printUsage(){

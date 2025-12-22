@@ -1,3 +1,1 @@
-Tere, mina olen test.
-123 kas me töötame - oi näe täpitähed - mis nüüd juhtub.
-Kas test oli edukas ?
+First line\rSecond line\fThird line\vFourth line
