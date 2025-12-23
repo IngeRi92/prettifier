@@ -71,7 +71,8 @@ public class Prettifier {
 
     private static String processItinerary(String input){
         String normalized = normalizeLineBreaks(input);
-        return normalized;
+        String trimmedBlankLines = limitConsecutiveBlankLines(normalized);
+        return trimmedBlankLines;
     }
 
     private static String normalizeLineBreaks(String input){
@@ -81,6 +82,28 @@ public class Prettifier {
         return input.replace('\r', '\n')
                     .replace('\f', '\n')
                     .replace('\u000B', '\n'); // \v is not escape in Java, thats why unicode
+    }
+
+    private static String limitConsecutiveBlankLines(String input){
+        if (input == null){
+            return null;
+        }
+        StringBuilder out = new StringBuilder(input.length());
+        int consecutiveNewlines = 0;
+        for(int i=0;i<input.length();i++){
+            char c = input.charAt(i);
+            if(c=='\n'){
+                consecutiveNewlines++;
+                if(consecutiveNewlines <=2){
+                    out.append(c);
+                }
+            }
+            else{
+                consecutiveNewlines = 0;
+                out.append(c);
+            }
+        }
+        return out.toString();
     }
 
     private static void printUsage(){
