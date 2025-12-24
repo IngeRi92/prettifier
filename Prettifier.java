@@ -45,6 +45,17 @@ public class Prettifier {
             System.out.println("Error reading input");
             return 1;
         }
+        AirportLookup lookup;
+        try {
+            lookup = loadAirportLookup(airportLookupPath);
+        } catch (AirportLookupMalformedException e) {
+            System.out.println("Airport lookup malformed");
+            return 1;
+        } catch(IOException e){
+            System.out.println("Airport lookup malformes");
+            return 1;
+        }
+        
         String outputText = processItinerary(inputText);
         try {
             writeStringAtomically(outputPath, outputText);
@@ -110,4 +121,115 @@ public class Prettifier {
         System.out.println("itinerary usage:");
         System.out.println("$ java Prettifier.java ./input.txt ./output.txt ./airport-lookup.csv");
     }
+
+    private static final String[] EXPECTED_HEADERS = new String[]{
+        "name", "iso_country", "municipality", "icao_code", "iata_code", "coordinates"
+    };
+
+    private static AirportLookup loadAirportLookup(Path csvPath) throws IOException, AirportLookupMalformedException{
+        String csv = readFileToString(csvPath);
+        csv = normalizeLineBreaks(csv);
+        String[] lines = csv.split ("\n", -1);
+        if (lines.length == 0){
+            throw new AirportLookupMalformedException();
+        }
+        String headerLine =lines[0];
+        String[] headerCols = splitCsvLine(headerLine);
+        validateHeader(headerCols);
+        AirportLookup lookup = new AirportLookup();
+        for(int i=1;i<lines.length;i++){
+            String line =lines[i];
+            if(line.isEmpty()){
+                continue;
+            }
+            String[] cols = splitCsvLine(line);
+            if (cols.length != EXPECTED_HEADERS.length){
+                throw new AirportLookupMalformedException();
+            }
+            for(String cell:cols){
+                if(cell==null || cell.trim().isEmpty()){
+                    throw new AirportLookupMalformedException();
+                }
+            }
+            String name = cols[0].trim();
+            String isoCountry = cols[1].trim();
+            String municipality = cols[2].trim();
+            String icao = cols[3].trim();
+            String iata = cols[4].trim();
+            String coordinates = cols[5].trim();
+            lookup.putIcao(icao, new AirportRecord(name,municipality));
+            lookup.putIata(iata, new AirportRecord(name,municipality));
+        }
+        return lookup;
+    }
+
+    private static void validateHeader(String[] headerCols) throws AirportLookupMalformedException{
+        if(headerCols.length != EXPECTED_HEADERS.length){
+            throw new AirportLookupMalformedException();
+        }
+        for(int i = 0; i<EXPECTED_HEADERS.length;i++){
+            String expected = EXPECTED_HEADERS[i];
+            String actual = headerCols[i];
+            if(actual == null || actual.trim().isEmpty()){
+                throw new AirportLookupMalformedException();
+            }
+            if(!expected.equals(actual.trim())){
+                throw new AirportLookupMalformedException();
+            }
+        }
+    }
+
+    private static String[] splitCsvLine(String line){
+        java.util.List<String> cells = new java.util.ArrayList<>();
+        StringBuilder current = new StringBuilder();
+        boolean inQuotes = false;
+        for(int i = 0;i<line.length();i++){
+            char ch =line.charAt(i);
+            if(ch=='"'){
+                if (inQuotes && i+1<line.length() && line.charAt(i+1) =='"'){
+                    current.append('"');
+                    i++;
+                }else{
+                    inQuotes =!inQuotes;
+                }
+            }else if (ch ==',' && !inQuotes){
+                cells.add(current.toString());
+                current.setLength(0);
+            }else{
+                current.append(ch);
+            }
+        }
+        cells.add(current.toString());
+        return cells.toArray(new String[0]);
+    }
+
+    private static class AirportLookupMalformedException extends Exception{
+    }
+
+    private static class AirportLookup{
+        private final java.util.Map<String, AirportRecord> byIata = new java.util.HashMap<>();
+        private final java.util.Map<String, AirportRecord> byIcao = new java.util.HashMap<>();
+        void putIata(String code, AirportRecord record){
+            byIata.put(code, record);
+        }
+        void putIcao(String code, AirportRecord record){
+            byIcao.put(code, record);
+        }
+        AirportRecord getByIata(String code){
+            return byIata.get(code);
+        }
+        AirportRecord getByIcao(String code){
+            return byIcao.get(code);
+        }
+    }
+
+    private static class AirportRecord{
+        final String airportName;
+        final String city;
+        AirportRecord(String airportName, String city){
+            this.airportName = airportName;
+            this.city = city;
+        }
+    }
+
 }
