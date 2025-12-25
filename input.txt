@@ -1,9 +1,2 @@
-Hello
-
-
-World
-
-
-
-
-End
+Flight from #LAX to ##EGLL.
+Unknown airport stays: #ZZZ and ##ABCD.
