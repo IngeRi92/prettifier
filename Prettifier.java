@@ -102,14 +102,15 @@ public class Prettifier {
         StringBuilder out = new StringBuilder(text.length());
         for(int i = 0;i<text.length(); ){
             if(text.startsWith("##",i)&& i+6 <=text.length()){
-                String code = text.substring(i+2,i+6).toUpperCase();
-                if(isAllLetters(code)){
+                String codeRaw = text.substring(i+2,i+6);
+                String code = codeRaw.toUpperCase();
+                if(isAllLetters(codeRaw)&&!nextCharIsLetter(text, i+6)){
                     AirportRecord rec = lookup.getByIcao(code);
                     if(rec != null && rec.airportName !=null && !rec.airportName.isEmpty()){
                         out.append(rec.airportName);
                     }
                     else{
-                        out.append("##").append(code);
+                        out.append("##").append(codeRaw);
                     }
                     i+=6;
                     continue;
@@ -131,14 +132,15 @@ public class Prettifier {
             }
 
             if(text.charAt(i)=='#' && i+4 <= text.length()){
-                String code = text.substring(i+1,i+4).toUpperCase();
-                if(isAllLetters(code)){
+                String codeRaw = text.substring(i+1,i+4);
+                String code = codeRaw.toUpperCase();
+                if(isAllLetters(codeRaw) && !nextCharIsLetter(text, i+4)){
                     AirportRecord rec = lookup.getByIata(code);
                     if(rec !=null && rec.airportName != null && !rec.airportName.isEmpty()){
                         out.append(rec.airportName);
                     }
                     else{
-                        out.append("#").append(code);
+                        out.append("#").append(codeRaw);
                     }
                     i += 4;
                     continue;
@@ -274,16 +276,16 @@ public class Prettifier {
         private final java.util.Map<String, AirportRecord> byIata = new java.util.HashMap<>();
         private final java.util.Map<String, AirportRecord> byIcao = new java.util.HashMap<>();
         void putIata(String code, AirportRecord record){
-            byIata.put(code, record);
+            byIata.put(code.toUpperCase(), record);
         }
         void putIcao(String code, AirportRecord record){
-            byIcao.put(code, record);
+            byIcao.put(code.toUpperCase(), record);
         }
         AirportRecord getByIata(String code){
-            return byIata.get(code);
+            return byIata.get(code.toUpperCase());
         }
         AirportRecord getByIcao(String code){
-            return byIcao.get(code);
+            return byIcao.get(code.toUpperCase());
         }
     }
 
@@ -304,4 +306,12 @@ public class Prettifier {
         }
         return true;
     }
+
+    private static boolean nextCharIsLetter(String text, int indexAfterCode){
+        if(indexAfterCode >=text.length()){
+            return false;
+        }
+        return Character.isLetter(text.charAt(indexAfterCode));
+    }
+
 }

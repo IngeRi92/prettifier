@@ -1,2 +1,4 @@
-Flight from #LAX to ##EGLL.
-Unknown airport stays: #ZZZ and ##ABCD.
+#lax and ##egll should work
+#LAXX should NOT replace (because it's part of a longer word)
+##ABCDX should NOT replace
+#LAX! should replace (punctuation is ok)
