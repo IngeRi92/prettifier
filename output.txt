@@ -1,7 +1,9 @@
-Los Angeles International Airport and London Heathrow Airport should work
+Date: PARSE_DATE[2007-04-05T12:30-02:00]
 
-#LAXX should NOT replace (because it's part of a longer word)
+Time12: PARSED_T12[2007-04-05T12:30-02:00]
 
-##ABCDX should NOT replace
+Time24: PARSED_T24[2007-04-05T12:30Z]
 
-Los Angeles International Airport! should replace (punctuation is ok)
+Bad: T13(2007-04-05T12:30-02:00)
+
+Bad offset: T12(2007-04-05T12:30-2:00)

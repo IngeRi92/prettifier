@@ -3,6 +3,8 @@ import java.nio.file.Path;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.StandardCopyOption;
+import java.time.OffsetDateTime;
+import java.time.format.DateTimeParseException;
 
 public class Prettifier {
 
@@ -84,7 +86,8 @@ public class Prettifier {
         String normalized = normalizeLineBreaks(input);
         String trimmedBlankLines = limitConsecutiveBlankLines(normalized);
         String withAirports = replaceAirportCodes(trimmedBlankLines, lookup);
-        return withAirports;
+        String withDateTokensHandeled = replaceDateTimeTokens(withAirports);
+        return withDateTokensHandeled;
     }
 
     private static String replaceAirportCodes(String text, AirportLookup lookup){
@@ -150,6 +153,81 @@ public class Prettifier {
             i++;
         }
         return out.toString();
+    }
+
+    private static String replaceDateTimeTokens(String text){
+        if(text == null || text.isEmpty()){
+            return text;
+        }
+        StringBuilder out = new StringBuilder(text.length());
+        for(int i=0;i<text.length();){
+            if(text.startsWith("D(",i)){
+                int close = text.indexOf(')', i+2);
+                if (close !=-1){
+                    String inner = text.substring(i+2,close);
+                    String replacement = tryParseDateToken(inner);
+                    if(replacement !=null){
+                        out.append(replacement);
+                    }
+                    else{
+                        out.append(text, i, close+1);
+                    }
+                    i=close+1;
+                    continue;
+                }
+            }
+            if(text.startsWith("T12(", i)){
+                int close = text.indexOf(')',i+4);
+                if(close != -1){
+                    String inner = text.substring(i+4, close);
+                    String replacement = tryParseTimeToken(inner, "T12");
+                    if(replacement !=null){
+                        out.append(replacement);
+                    }
+                    else{
+                        out.append(text, i,close+1);
+                    }
+                    i = close+1;
+                    continue;
+                }
+            }
+            if (text.startsWith("T24(",i)){
+                int close = text.indexOf(')', i+4);
+                if(close != -1){
+                    String inner = text.substring(i+4,close);
+                    String replacement = tryParseTimeToken(inner, "T24");
+                    if(replacement !=null){
+                        out.append(replacement);
+                    }
+                    else{
+                        out.append(text,i,close+1);
+                    }
+                    i=close+1;
+                    continue;
+                }
+            }
+            out.append(text.charAt(i));
+            i++;
+        }
+        return out.toString();
+    }
+
+    private static String tryParseDateToken(String inner){
+        try{
+            OffsetDateTime odt = OffsetDateTime.parse(inner);
+            return "PARSE_DATE[" + odt.toString() +"]";
+        }catch(DateTimeParseException e){
+            return null;
+        }
+    }
+
+    private static String tryParseTimeToken(String inner, String kind){
+        try {
+            OffsetDateTime odt = OffsetDateTime.parse(inner);
+            return "PARSED_" + kind + "[" + odt.toString() + "]";
+        } catch (DateTimeParseException e) {
+            return null;
+        }
     }
 
     private static String normalizeLineBreaks(String input){
