@@ -5,6 +5,8 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.StandardCopyOption;
 import java.time.OffsetDateTime;
 import java.time.format.DateTimeParseException;
+import java.time.format.DateTimeFormatter;
+import java.util.Locale;
 
 public class Prettifier {
 
@@ -215,7 +217,7 @@ public class Prettifier {
     private static String tryParseDateToken(String inner){
         try{
             OffsetDateTime odt = OffsetDateTime.parse(inner);
-            return "PARSE_DATE[" + odt.toString() +"]";
+            return odt.toLocalDate().format(FRIENDLY_DATE);
         }catch(DateTimeParseException e){
             return null;
         }
@@ -269,6 +271,8 @@ public class Prettifier {
     private static final String[] EXPECTED_HEADERS = new String[]{
         "name", "iso_country", "municipality", "icao_code", "iata_code", "coordinates"
     };
+
+    private static final DateTimeFormatter FRIENDLY_DATE = DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.ENGLISH);
 
     private static AirportLookup loadAirportLookup(Path csvPath) throws IOException, AirportLookupMalformedException{
         String csv = readFileToString(csvPath);
