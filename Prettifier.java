@@ -226,7 +226,15 @@ public class Prettifier {
     private static String tryParseTimeToken(String inner, String kind){
         try {
             OffsetDateTime odt = OffsetDateTime.parse(inner);
-            return "PARSED_" + kind + "[" + odt.toString() + "]";
+            if("T24".equals(kind)){
+                String time = odt.toLocalTime().format(FRIENDLY_TIME_24);
+                String offset = formatOffset(odt);
+                return time + " (" + offset + ")";
+            }
+            if("T12".equals(kind)){
+                return "PARSED_T12[" + odt.toString() + "]";
+            }
+            return null;
         } catch (DateTimeParseException e) {
             return null;
         }
@@ -273,6 +281,16 @@ public class Prettifier {
     };
 
     private static final DateTimeFormatter FRIENDLY_DATE = DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.ENGLISH);
+
+    private static final DateTimeFormatter FRIENDLY_TIME_24 = DateTimeFormatter.ofPattern("HH:mm", java.util.Locale.ENGLISH);
+
+    private static String formatOffset(OffsetDateTime odt){
+        String id = odt.getOffset().getId();
+        if ("Z".equals(id)){
+            return "+00:00";
+        }
+        return id;
+    }
 
     private static AirportLookup loadAirportLookup(Path csvPath) throws IOException, AirportLookupMalformedException{
         String csv = readFileToString(csvPath);
