@@ -232,7 +232,9 @@ public class Prettifier {
                 return time + " (" + offset + ")";
             }
             if("T12".equals(kind)){
-                return "PARSED_T12[" + odt.toString() + "]";
+                String time = odt.toLocalTime().format(FRIENDLY_TIME_12);
+                String offset = formatOffset(odt);
+                return time + " (" + offset + ")";
             }
             return null;
         } catch (DateTimeParseException e) {
@@ -283,6 +285,8 @@ public class Prettifier {
     private static final DateTimeFormatter FRIENDLY_DATE = DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.ENGLISH);
 
     private static final DateTimeFormatter FRIENDLY_TIME_24 = DateTimeFormatter.ofPattern("HH:mm", java.util.Locale.ENGLISH);
+
+    private static final DateTimeFormatter FRIENDLY_TIME_12 = DateTimeFormatter.ofPattern("hh:mma", java.util.Locale.ENGLISH);
 
     private static String formatOffset(OffsetDateTime odt){
         String id = odt.getOffset().getId();
