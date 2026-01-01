@@ -1,12 +1,13 @@
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.io.IOException;
-import java.nio.charset.StandardCharsets;
-import java.nio.file.StandardCopyOption;
-import java.time.OffsetDateTime;
-import java.time.format.DateTimeParseException;
-import java.time.format.DateTimeFormatter;
-import java.util.Locale;
+
+import io.FileIO;
+import text.DateTimeTokens;
+import text.WhitespaceUtil;
+import airport.AirportLookup;
+import airport.AirportLookupLoader;
+import airport.AirportReplacer;
 
 public class Prettifier {
 
@@ -44,7 +45,7 @@ public class Prettifier {
         
         final String inputText;
         try {
-            inputText = readFileToString(inputPath);
+            inputText = FileIO.readFileToString(inputPath);
         } catch (IOException e) {
             System.out.println("Error reading input");
             return 1;
@@ -56,13 +57,13 @@ public class Prettifier {
             System.out.println("Airport lookup malformed");
             return 1;
         } catch(IOException e){
-            System.out.println("Airport lookup malformes");
+            System.out.println("Airport lookup malformed");
             return 1;
         }
         
         String outputText = processItinerary(inputText, lookup);
         try {
-            writeStringAtomically(outputPath, outputText);
+            FileIO.writeStringAtomically(outputPath, outputText);
         } catch (IOException e) {
             System.out.println("Error writing output");
             return 1;
@@ -70,25 +71,11 @@ public class Prettifier {
         return 0;
     }
 
-    private static String readFileToString(Path path) throws IOException{
-        return Files.readString(path, StandardCharsets.UTF_8);
-    } 
-
-    private static void writeStringAtomically(Path outputPath, String content) throws IOException{
-        Path parent = outputPath.toAbsolutePath().getParent();
-        if(parent == null){
-            parent = Path.of(".").toAbsolutePath().normalize();
-        }
-        Path tempFile = Files.createTempFile(parent, "prettifier-", ".tmp");
-        Files.writeString(tempFile,content,StandardCharsets.UTF_8); 
-        Files.move(tempFile,outputPath,StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
-    } 
-
     private static String processItinerary(String input, AirportLookup lookup){
-        String normalized = normalizeLineBreaks(input);
-        String trimmedBlankLines = limitConsecutiveBlankLines(normalized);
+        String normalized = WhitespaceUtil.normalizeLineBreaks(input);
+        String trimmedBlankLines = WhitespaceUtil.limitConsecutiveBlankLines(normalized);
         String withAirports = replaceAirportCodes(trimmedBlankLines, lookup);
-        String withDateTokensHandeled = replaceDateTimeTokens(withAirports);
+        String withDateTokensHandeled = DateTimeTokens.replaceDateTimeTokens(withAirports);
         return withDateTokensHandeled;
     }
 
@@ -157,122 +144,6 @@ public class Prettifier {
         return out.toString();
     }
 
-    private static String replaceDateTimeTokens(String text){
-        if(text == null || text.isEmpty()){
-            return text;
-        }
-        StringBuilder out = new StringBuilder(text.length());
-        for(int i=0;i<text.length();){
-            if(text.startsWith("D(",i)){
-                int close = text.indexOf(')', i+2);
-                if (close !=-1){
-                    String inner = text.substring(i+2,close);
-                    String replacement = tryParseDateToken(inner);
-                    if(replacement !=null){
-                        out.append(replacement);
-                    }
-                    else{
-                        out.append(text, i, close+1);
-                    }
-                    i=close+1;
-                    continue;
-                }
-            }
-            if(text.startsWith("T12(", i)){
-                int close = text.indexOf(')',i+4);
-                if(close != -1){
-                    String inner = text.substring(i+4, close);
-                    String replacement = tryParseTimeToken(inner, "T12");
-                    if(replacement !=null){
-                        out.append(replacement);
-                    }
-                    else{
-                        out.append(text, i,close+1);
-                    }
-                    i = close+1;
-                    continue;
-                }
-            }
-            if (text.startsWith("T24(",i)){
-                int close = text.indexOf(')', i+4);
-                if(close != -1){
-                    String inner = text.substring(i+4,close);
-                    String replacement = tryParseTimeToken(inner, "T24");
-                    if(replacement !=null){
-                        out.append(replacement);
-                    }
-                    else{
-                        out.append(text,i,close+1);
-                    }
-                    i=close+1;
-                    continue;
-                }
-            }
-            out.append(text.charAt(i));
-            i++;
-        }
-        return out.toString();
-    }
-
-    private static String tryParseDateToken(String inner){
-        try{
-            OffsetDateTime odt = OffsetDateTime.parse(inner);
-            return odt.toLocalDate().format(FRIENDLY_DATE);
-        }catch(DateTimeParseException e){
-            return null;
-        }
-    }
-
-    private static String tryParseTimeToken(String inner, String kind){
-        try {
-            OffsetDateTime odt = OffsetDateTime.parse(inner);
-            if("T24".equals(kind)){
-                String time = odt.toLocalTime().format(FRIENDLY_TIME_24);
-                String offset = formatOffset(odt);
-                return time + " (" + offset + ")";
-            }
-            if("T12".equals(kind)){
-                String time = odt.toLocalTime().format(FRIENDLY_TIME_12);
-                String offset = formatOffset(odt);
-                return time + " (" + offset + ")";
-            }
-            return null;
-        } catch (DateTimeParseException e) {
-            return null;
-        }
-    }
-
-    private static String normalizeLineBreaks(String input){
-        if(input==null){
-            return null;
-        }
-        return input.replace('\r', '\n')
-                    .replace('\f', '\n')
-                    .replace('\u000B', '\n'); // \v is not escape in Java, thats why unicode
-    }
-
-    private static String limitConsecutiveBlankLines(String input){
-        if (input == null){
-            return null;
-        }
-        StringBuilder out = new StringBuilder(input.length());
-        int consecutiveNewlines = 0;
-        for(int i=0;i<input.length();i++){
-            char c = input.charAt(i);
-            if(c=='\n'){
-                consecutiveNewlines++;
-                if(consecutiveNewlines <=2){
-                    out.append(c);
-                }
-            }
-            else{
-                consecutiveNewlines = 0;
-                out.append(c);
-            }
-        }
-        return out.toString();
-    }
-
     private static void printUsage(){
         System.out.println("itinerary usage:");
         System.out.println("$ java Prettifier.java ./input.txt ./output.txt ./airport-lookup.csv");
@@ -281,20 +152,6 @@ public class Prettifier {
     private static final String[] EXPECTED_HEADERS = new String[]{
         "name", "iso_country", "municipality", "icao_code", "iata_code", "coordinates"
     };
-
-    private static final DateTimeFormatter FRIENDLY_DATE = DateTimeFormatter.ofPattern("dd MMM yyyy", Locale.ENGLISH);
-
-    private static final DateTimeFormatter FRIENDLY_TIME_24 = DateTimeFormatter.ofPattern("HH:mm", java.util.Locale.ENGLISH);
-
-    private static final DateTimeFormatter FRIENDLY_TIME_12 = DateTimeFormatter.ofPattern("hh:mma", java.util.Locale.ENGLISH);
-
-    private static String formatOffset(OffsetDateTime odt){
-        String id = odt.getOffset().getId();
-        if ("Z".equals(id)){
-            return "+00:00";
-        }
-        return id;
-    }
 
     private static AirportLookup loadAirportLookup(Path csvPath) throws IOException, AirportLookupMalformedException{
         String csv = readFileToString(csvPath);
@@ -374,32 +231,6 @@ public class Prettifier {
     }
 
     private static class AirportLookupMalformedException extends Exception{
-    }
-
-    private static class AirportLookup{
-        private final java.util.Map<String, AirportRecord> byIata = new java.util.HashMap<>();
-        private final java.util.Map<String, AirportRecord> byIcao = new java.util.HashMap<>();
-        void putIata(String code, AirportRecord record){
-            byIata.put(code.toUpperCase(), record);
-        }
-        void putIcao(String code, AirportRecord record){
-            byIcao.put(code.toUpperCase(), record);
-        }
-        AirportRecord getByIata(String code){
-            return byIata.get(code.toUpperCase());
-        }
-        AirportRecord getByIcao(String code){
-            return byIcao.get(code.toUpperCase());
-        }
-    }
-
-    private static class AirportRecord{
-        final String airportName;
-        final String city;
-        AirportRecord(String airportName, String city){
-            this.airportName = airportName;
-            this.city = city;
-        }
     }
 
     private static boolean isAllLetters(String s){

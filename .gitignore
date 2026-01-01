@@ -1,3 +1,7 @@
 airport-lookup.csv
-*.class
-*.txt
+/build/
+/*.class
+*.tmp
+input.txt
+output.txt
+*.log
