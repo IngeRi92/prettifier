@@ -28,7 +28,5 @@ public final class CsvUtil {
         }
         cells.add(current.toString());
         return cells.toArray(new String[0]);
-    }    
-    
-    
+    }
 }
