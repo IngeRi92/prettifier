@@ -27,6 +27,6 @@ public final class CsvUtil {
             }
         }
         cells.add(current.toString());
-        return cells.toArray(new String[0]);
+        return cells.toArray(new String[0]); // Kui VSCode annab siin hoiatuse, siis see tuleneb java versiooni pärast. See on Java 8+ standardne ja loetav viis toArray kasutamiseks.
     }
 }
