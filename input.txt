@@ -1,1 +1,2 @@
-A ##EGLL B #lax C ##ABCD D #LAXX E #ZZZ
+City: *#LHR  Airport: #LHR
+City2: *##EGLL  Airport2: ##EGLL

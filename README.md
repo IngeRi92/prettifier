@@ -17,12 +17,12 @@ Command line tool that reads a text itinerary file, prettifies it for customers,
 
 ## Build
 ```
-javac Prettifier.java
+javac -d build Prettifier.java io/*.java text/*.java airport/*.java
 ```
 
 ## Usage
 ```
-java Prettifier input.txt output.txt airport-lookup.csv
+java -cp build Prettifier input.txt output.txt airport-lookup.csv
 ```
 
 ## Help flag:

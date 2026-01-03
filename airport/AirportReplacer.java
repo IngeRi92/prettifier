@@ -1,6 +1,6 @@
 package airport;
 
-public class AirportReplacer {
+public final class AirportReplacer {
     private AirportReplacer(){}
     
     public static String replaceAirportCodes(String text, AirportLookup lookup){
@@ -17,11 +17,24 @@ public class AirportReplacer {
     private static String replaceIcaoCodes(String text, AirportLookup lookup){
         StringBuilder out = new StringBuilder(text.length());
         for(int i = 0;i<text.length(); ){
+            if(text.startsWith("*##",i)&& i+7 <= text.length()){
+                String codeRaw = text.substring(i+3,i+7);
+                if(isAllLetters(codeRaw) && !nextCharIsLetter(text, i+7)){
+                    AirportRecord rec = lookup.getByIcao(codeRaw);
+                    if(rec != null && rec.city != null && !rec.city.isEmpty()){
+                        out.append(rec.city);
+                    }
+                    else{
+                        out.append("*##").append(codeRaw);
+                    }
+                    i+=7;
+                    continue;
+                }
+            }
             if(text.startsWith("##",i)&& i+6 <=text.length()){
                 String codeRaw = text.substring(i+2,i+6);
-                String code = codeRaw.toUpperCase();
                 if(isAllLetters(codeRaw)&&!nextCharIsLetter(text, i+6)){
-                    AirportRecord rec = lookup.getByIcao(code);
+                    AirportRecord rec = lookup.getByIcao(codeRaw);
                     if(rec != null && rec.airportName !=null && !rec.airportName.isEmpty()){
                         out.append(rec.airportName);
                     }
@@ -46,20 +59,32 @@ public class AirportReplacer {
                 i+=2;
                 continue;
             }
-
+            if (text.startsWith("*#",i)&&i+5<=text.length()){
+                String codeRaw =text.substring(i+2,i+5);
+                if(isAllLetters(codeRaw)&& !nextCharIsLetter(text, i+5)){
+                    AirportRecord rec =lookup.getByIata(codeRaw);
+                    if(rec !=null && rec.city !=null && !rec.city.isEmpty()){
+                        out.append (rec.city);
+                    }
+                    else{
+                        out.append("*#").append(codeRaw);
+                    }
+                    i+=5;
+                    continue;
+                }
+            }
             if(text.charAt(i)=='#' && i+4 <= text.length()){
                 String codeRaw = text.substring(i+1,i+4);
-                String code = codeRaw.toUpperCase();
                 if(isAllLetters(codeRaw) && !nextCharIsLetter(text, i+4)){
-                    AirportRecord rec = lookup.getByIata(code);
+                    AirportRecord rec = lookup.getByIata(codeRaw);
                     if(rec !=null && rec.airportName != null && !rec.airportName.isEmpty()){
                         out.append(rec.airportName);
                     }
-                    else{
-                        out.append("#").append(codeRaw);
+                else{
+                    out.append("#").append(codeRaw);
                     }
-                    i += 4;
-                    continue;
+                i += 4;
+                continue;
                 }
             }
             out.append(text.charAt(i));

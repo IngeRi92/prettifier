@@ -1,1 +1,3 @@
-A London Heathrow Airport B Los Angeles International Airport C ##ABCD D #LAXX E #ZZZ
+City: London  Airport: London Heathrow Airport
+
+City2: London  Airport2: London Heathrow Airport

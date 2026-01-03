@@ -12,10 +12,10 @@ public final class AirportLookupLoader {
         "name", "iso_country", "municipality", "icao_code", "iata_code", "coordinates"};
 
     public static AirportLookup load(Path csvPath) throws IOException, AirportLookupMalformedException{
-        String csv = Files.readString(csvPath);
+        String csv = Files.readString(csvPath, StandardCharsets.UTF_8);
         csv = csv.replace('\r','\n');
         String[] lines = csv.split ("\n", -1);
-        if (lines.length == 0){
+        if (lines.length == 0 || lines[0].trim().isEmpty()){
             throw new AirportLookupMalformedException();
         }
         String headerLine =lines[0];
