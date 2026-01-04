@@ -1,2 +1,0 @@
-City: *#JFK  Airport: #JFK
-City2: *##EGLL  Airport2: ##EGLL

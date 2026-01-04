@@ -1,3 +1,0 @@
-City: New York  Airport: John F. Kennedy International Airport
-
-City2: London  Airport2: London Heathrow Airport
