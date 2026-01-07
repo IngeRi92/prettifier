@@ -8,7 +8,8 @@ public final class WhitespaceUtil {
         if(input==null){
             return null;
         }
-        return input.replace('\r', '\n')
+        String s = input.replace("\r\n", "\n");
+        return s.replace('\r', '\n')
                     .replace('\f', '\n')
                     .replace('\u000B', '\n'); // \v is not escape in Java, thats why unicode
     }
